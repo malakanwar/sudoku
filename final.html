@@ -1,0 +1,2840 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Sudoku 1v1</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --p: #e8306e;
+        --pd: #c41f56;
+        --pl: #fff0f6;
+        --rose: #ff6b9d;
+        --cream: #fff8fb;
+        --deep: #1a0a10;
+        --muted: #b07090;
+        --pu: #7c3aed;
+        --pul: #ede9fe;
+        --red: #dc2626;
+        --green: #059669;
+        --amber: #d97706;
+        --border: rgba(232, 48, 110, 0.13);
+        --shadow: 0 4px 28px rgba(232, 48, 110, 0.11);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        font-family: "DM Sans", sans-serif;
+        background: var(--cream);
+        color: var(--deep);
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(
+            ellipse at 15% 10%,
+            rgba(255, 107, 157, 0.1),
+            transparent 45%
+          ),
+          radial-gradient(
+            ellipse at 85% 90%,
+            rgba(232, 48, 110, 0.07),
+            transparent 45%
+          );
+        pointer-events: none;
+        z-index: 0;
+      }
+      .page {
+        display: none;
+        min-height: 100vh;
+        position: relative;
+        z-index: 1;
+      }
+      .page.active {
+        display: flex;
+        flex-direction: column;
+        animation: pi 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @keyframes pi {
+        from {
+          opacity: 0;
+          transform: translateY(14px) scale(0.988);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* ── HOME ─────────────────────────────────────────────────── */
+      #page-home {
+        align-items: center;
+        justify-content: center;
+        padding: 32px 22px;
+        text-align: center;
+      }
+      .kicker {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--p);
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .kicker::before,
+      .kicker::after {
+        content: "";
+        flex: 1;
+        max-width: 36px;
+        height: 1px;
+        background: var(--p);
+        opacity: 0.3;
+      }
+      .htitle {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: clamp(68px, 15vw, 100px);
+        line-height: 0.88;
+        color: var(--deep);
+        letter-spacing: -1px;
+        margin-bottom: 6px;
+      }
+      .htitle span {
+        color: var(--p);
+        display: block;
+      }
+      .hsub {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 36px;
+        font-weight: 300;
+      }
+      .slabel {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        margin-bottom: 8px;
+        text-align: left;
+      }
+
+      /* Mode cards */
+      .mwrap {
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto 22px;
+      }
+      .mcards {
+        display: grid;
+        gap: 8px;
+      }
+      .mc {
+        background: white;
+        border: 2px solid var(--border);
+        border-radius: 14px;
+        padding: 14px 16px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        text-align: left;
+        position: relative;
+      }
+      .mc:hover {
+        border-color: rgba(232, 48, 110, 0.3);
+        transform: translateY(-1px);
+        box-shadow: var(--shadow);
+      }
+      .mc.on {
+        border-color: var(--p);
+        background: var(--pl);
+        box-shadow: 0 0 0 3px rgba(232, 48, 110, 0.07);
+      }
+      .mc-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 3px;
+      }
+      .mc-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--deep);
+      }
+      .mc-tag {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+      .mc.rt .mc-tag {
+        background: rgba(232, 48, 110, 0.1);
+        color: var(--p);
+      }
+      .mc.tb .mc-tag {
+        background: var(--pul);
+        color: var(--pu);
+      }
+      .mc-desc {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .mc-radio {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mc.on .mc-radio {
+        background: var(--p);
+        border-color: var(--p);
+      }
+      .mc.on .mc-radio::after {
+        content: "";
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: white;
+        display: block;
+      }
+
+      /* Diff */
+      .dwrap {
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto 24px;
+      }
+      .dgrid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .dbt {
+        padding: 9px 4px;
+        border-radius: 9px;
+        border: 1.5px solid rgba(232, 48, 110, 0.1);
+        background: white;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+        transition: all 0.15s;
+        text-align: center;
+      }
+      .dbt:hover {
+        border-color: rgba(232, 48, 110, 0.3);
+        color: var(--p);
+      }
+      .dbt.on {
+        border-color: var(--p);
+        background: var(--pl);
+        color: var(--pd);
+      }
+
+      .nick-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 10px;
+        padding: 6px 10px;
+        margin-top: 6px;
+      }
+      .nick-av {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: white;
+        color: var(--p);
+        font-size: 11px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .nick-name {
+        font-size: 11px;
+        font-weight: 600;
+        color: white;
+        letter-spacing: 0.3px;
+      }
+      .btn-p {
+        display: block;
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto 10px;
+        padding: 14px;
+        border-radius: 12px;
+        border: none;
+        background: linear-gradient(135deg, var(--p), var(--pd));
+        color: white;
+        font-family: "DM Sans", sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 6px 24px rgba(232, 48, 110, 0.26);
+        transition: transform 0.12s;
+        letter-spacing: 0.2px;
+      }
+      .btn-p:hover {
+        transform: translateY(-1px);
+      }
+      .btn-p:active {
+        transform: scale(0.98);
+      }
+      .btn-o {
+        display: block;
+        width: 100%;
+        max-width: 360px;
+        margin: 0 auto;
+        padding: 13px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(232, 48, 110, 0.2);
+        background: white;
+        color: var(--p);
+        font-family: "DM Sans", sans-serif;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .btn-o:hover {
+        background: var(--pl);
+      }
+
+      /* ── QUICK CHAT ──────────────────────────────────────────────── */
+      .chat-btn {
+        position: fixed;
+        bottom: 14px;
+        right: 14px;
+        z-index: 50;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--p), var(--pd));
+        border: none;
+        color: white;
+        font-size: 18px;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(232, 48, 110, 0.35);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.15s;
+      }
+      .chat-btn:active {
+        transform: scale(0.92);
+      }
+      .chat-panel {
+        position: fixed;
+        bottom: 68px;
+        right: 14px;
+        z-index: 50;
+        background: white;
+        border-radius: 16px;
+        padding: 10px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14);
+        border: 1px solid var(--border);
+        display: none;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 180px;
+      }
+      .chat-panel.show {
+        display: flex;
+      }
+      .chat-msg {
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: var(--cream);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--deep);
+        cursor: pointer;
+        transition: background 0.12s;
+        text-align: left;
+      }
+      .chat-msg:hover {
+        background: var(--pl);
+        border-color: var(--p);
+      }
+      /* Chat popup card */
+      .chat-popup {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 9999;
+        background: white;
+        border-bottom: 3px solid var(--p);
+        padding: 14px 20px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        display: none;
+        align-items: center;
+        gap: 12px;
+      }
+      .chat-popup.show {
+        display: flex !important;
+      }
+      .chat-popup-close {
+        margin-left: auto;
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: #aaa;
+        cursor: pointer;
+        padding: 0 4px;
+      }
+      .chat-popup-msg {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--deep);
+        flex: 1;
+      }
+      .chat-popup-from {
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .chat-popup-av {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: white;
+        flex-shrink: 0;
+      }
+      .chat-toast {
+        display: none;
+      }
+
+      /* ── ELO BADGE ───────────────────────────────────────────────── */
+      .elo-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-top: 3px;
+      }
+      .elo-badge.up {
+        background: #d1fae5;
+        color: #059669;
+      }
+      .elo-badge.down {
+        background: #fee2e2;
+        color: #dc2626;
+      }
+      .elo-badge.same {
+        background: var(--cream);
+        color: var(--muted);
+      }
+
+      /* ── MOBILE TOUCH ────────────────────────────────────────────── */
+      @media (max-width: 400px) {
+        .hud-score {
+          font-size: 32px;
+        }
+        .hud-time {
+          font-size: 26px;
+        }
+        .nb {
+          border-radius: 8px;
+        }
+      }
+
+      /* ── LOBBY ────────────────────────────────────────────────── */
+      #page-lobby {
+        padding: 0;
+      }
+      .lhead {
+        padding: 48px 20px 20px;
+        background: linear-gradient(160deg, var(--p), var(--pd));
+        color: white;
+        position: relative;
+        overflow: hidden;
+      }
+      .lhead::before {
+        content: "SUDOKU";
+        position: absolute;
+        right: -20px;
+        top: -10px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 110px;
+        color: rgba(255, 255, 255, 0.05);
+        pointer-events: none;
+        line-height: 1;
+      }
+      .back {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 12px;
+        cursor: pointer;
+        margin-bottom: 10px;
+        padding: 0;
+        font-family: "DM Sans", sans-serif;
+        display: block;
+      }
+      .lhead h2 {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 32px;
+        letter-spacing: 1px;
+        margin-bottom: 3px;
+      }
+      .lhead-sub {
+        font-size: 12px;
+        opacity: 0.7;
+        margin-bottom: 8px;
+      }
+      .ltags {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .ltag {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+      }
+
+      .lbody {
+        padding: 18px;
+        flex: 1;
+      }
+      .code-card {
+        background: white;
+        border-radius: 16px;
+        padding: 18px;
+        text-align: center;
+        margin-bottom: 12px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+      }
+      .clbl {
+        font-size: 9px;
+        font-weight: 700;
+        color: var(--muted);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .cval {
+        font-family: "DM Mono", monospace;
+        font-size: 32px;
+        letter-spacing: 8px;
+        color: var(--p);
+        margin-bottom: 8px;
+        font-weight: 500;
+      }
+      .ccopy {
+        font-size: 11px;
+        color: var(--p);
+        cursor: pointer;
+        padding: 4px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(232, 48, 110, 0.2);
+        background: var(--pl);
+        display: inline-block;
+        font-weight: 500;
+      }
+      .pslots {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .pslot {
+        background: white;
+        border-radius: 12px;
+        padding: 12px;
+        text-align: center;
+        border: 1.5px solid var(--border);
+        box-shadow: var(--shadow);
+      }
+      .pslot.p1 {
+        border-top: 3px solid var(--p);
+      }
+      .pslot.p2 {
+        border-top: 3px solid var(--pu);
+      }
+      .pav {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        margin: 0 auto 5px;
+        font-family: "DM Mono", monospace;
+      }
+      .p1 .pav {
+        background: rgba(232, 48, 110, 0.1);
+        color: var(--pd);
+      }
+      .p2 .pav {
+        background: var(--pul);
+        color: var(--pu);
+      }
+      .pname {
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .pstat {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+      }
+      .sdot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      .sdot.go {
+        background: #10b981;
+      }
+      .sdot.wait {
+        background: #f59e0b;
+      }
+      .jinput {
+        width: 100%;
+        padding: 11px 12px;
+        border-radius: 10px;
+        border: 1.5px solid rgba(232, 48, 110, 0.2);
+        background: white;
+        font-family: "DM Mono", monospace;
+        font-size: 14px;
+        color: var(--deep);
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        outline: none;
+        margin-bottom: 10px;
+      }
+      .jinput:focus {
+        border-color: var(--p);
+      }
+
+      /* ── GAME ─────────────────────────────────────────────────── */
+      #page-game {
+        background: #fff8fb;
+        padding: 0;
+      }
+
+      /* PAUSE OVERLAY */
+      .pause-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(26, 10, 16, 0.92);
+        z-index: 300;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+      }
+      .pause-overlay.show {
+        display: flex;
+      }
+      .pause-title {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 56px;
+        letter-spacing: 2px;
+        margin-bottom: 8px;
+      }
+      .pause-sub {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.5);
+        margin-bottom: 32px;
+      }
+      .pause-meta {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.3);
+        margin-bottom: 24px;
+        font-family: "DM Mono", monospace;
+        letter-spacing: 0.5px;
+      }
+      .pause-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 220px;
+      }
+      .pbtn-resume {
+        padding: 14px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--p), var(--pd));
+        color: white;
+        border: none;
+        font-family: "DM Sans", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        letter-spacing: 0.2px;
+      }
+      .pbtn-quit {
+        padding: 13px;
+        border-radius: 12px;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: rgba(255, 255, 255, 0.5);
+        font-family: "DM Sans", sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      /* Header */
+      .ghead {
+        background: linear-gradient(160deg, var(--p), var(--pd));
+        padding: 40px 12px 8px;
+      }
+
+      /* HUD */
+      .hud-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .hud-player {
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.15);
+        border: 1.5px solid rgba(255, 255, 255, 0.2);
+        min-width: 0;
+      }
+      #hud-p1 {
+        border-left: 3px solid #ff6b9d;
+      }
+      #hud-p2 {
+        border-right: 3px solid #c084fc;
+      }
+      .hud-player.right {
+        text-align: right;
+      }
+      .hud-name {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+        color: white;
+        margin-bottom: 2px;
+      }
+      .hud-score {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: clamp(36px, 5vw, 64px);
+        color: white;
+        letter-spacing: 1px;
+        line-height: 1;
+        transition: all 0.15s;
+      }
+      .hud-score.bump {
+        animation: scoreBump 0.3s ease;
+      }
+      @keyframes scoreBump {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.15);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .hud-delta {
+        font-size: 12px;
+        font-weight: 700;
+        height: 16px;
+        transition: opacity 0.5s;
+        font-family: "DM Mono", monospace;
+        letter-spacing: 0.3px;
+      }
+      .hud-delta.pos {
+        color: #7fffc4;
+      }
+      .hud-delta.neg {
+        color: #ffa0a0;
+      }
+      .hud-center {
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .hud-time {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: clamp(28px, 4vw, 48px);
+        color: white;
+        letter-spacing: 2px;
+        line-height: 1;
+      }
+      .hud-time.low {
+        color: #ffb3c1;
+        animation: blink 0.6s ease infinite alternate;
+      }
+      @keyframes blink {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0.35;
+        }
+      }
+      .hud-time-lbl {
+        font-size: 8px;
+        color: rgba(255, 255, 255, 0.4);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 3px;
+      }
+      .cells-left {
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.6);
+        letter-spacing: 0.3px;
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+      .pause-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1.5px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        font-size: 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s;
+        font-family: "DM Sans", sans-serif;
+        margin: 0 auto;
+      }
+      .pause-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+      @keyframes clockPulse {
+        0%,
+        100% {
+          opacity: 0.6;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      /* Progress */
+      .pbar-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+        margin: 0 12px 6px;
+      }
+      .pbar {
+        height: 3px;
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .pb-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.35s ease;
+      }
+      .pb-fill.c1 {
+        background: rgba(255, 255, 255, 0.75);
+      }
+      .pb-fill.c2 {
+        background: rgba(255, 210, 245, 0.7);
+      }
+
+      /* Turn banner */
+      .tbanner {
+        margin: 0 10px 6px;
+        padding: 9px 12px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.25s;
+      }
+      .tbanner.yours {
+        background: white;
+        border: 2px solid var(--p);
+      }
+      .tbanner.theirs {
+        background: white;
+        border: 2px solid var(--pu);
+      }
+      .tbanner.gone {
+        display: none;
+      }
+      .tb-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tb-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .yours .tb-dot {
+        background: var(--p);
+      }
+      .theirs .tb-dot {
+        background: var(--pu);
+      }
+      .tb-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--deep);
+      }
+      .tb-sub {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      /* Board */
+      .bwrap {
+        padding: 5px 8px;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 2px;
+        background: #f5b8cc;
+        border-radius: 12px;
+        padding: 5px;
+        width: min(410px, 100%);
+        max-width: 410px;
+        margin: 0 auto;
+        border: 3px solid #f0a0c0;
+      }
+      .cell {
+        aspect-ratio: 1;
+        border-radius: 4px;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(14px, 2vw, 16px);
+        line-height: 1;
+        color: var(--deep);
+        cursor: pointer;
+        transition:
+          background 0.1s,
+          box-shadow 0.1s;
+        border: 1px solid transparent;
+        padding: 0;
+        text-align: center;
+        letter-spacing: 0;
+        font-family: "DM Mono", monospace;
+        font-weight: 800;
+      }
+      .cell.given {
+        background: #fff0f6;
+      }
+      .cell.sel {
+        background: var(--p);
+        color: white;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+        z-index: 2;
+      }
+      .cell.p1f {
+        background: #ffe0ee;
+        color: var(--pd);
+      }
+      .cell.correct {
+        background: #bbf7d0 !important;
+        color: #065f46 !important;
+        font-weight: 700;
+      }
+      .cell.wrong {
+        background: #fecaca !important;
+        color: #dc2626 !important;
+        font-weight: 700;
+      }
+      .cell.p1f {
+        background: #ffe0ee;
+        color: #c41f56;
+        font-weight: 700;
+      }
+      .cell.p2f {
+        background: #ede9fe;
+        color: #7c3aed;
+        font-weight: 700;
+      }
+      .cell.p2f {
+        background: var(--pul);
+        color: var(--pu);
+      }
+      .cell.err {
+        background: #fee2e2;
+        color: var(--red);
+        animation: shake 0.3s ease;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-4px);
+        }
+        75% {
+          transform: translateX(4px);
+        }
+      }
+      .cell.locked {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .cell.ghost {
+        background: rgba(192, 132, 252, 0.18);
+        border: 2px dashed #c084fc !important;
+      }
+      .cell.ghost-p1 {
+        background: rgba(232, 48, 110, 0.12);
+        border: 2px dashed #ff6b9d !important;
+      }
+
+      .cell.br {
+        border-right: 2px solid #f0a0c0;
+      }
+      .cell.bb {
+        border-bottom: 2px solid #f0a0c0;
+      }
+
+      /* Numpad */
+      .npwrap {
+        padding: 0 10px 12px;
+        max-width: 500px;
+        margin: 20x auto 0;
+        margin: 50px auto 0;
+      }
+      .numpad {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+      .nb {
+        aspect-ratio: 1;
+        border-radius: 6px;
+        background: white;
+        border: 1px solid rgba(232, 48, 110, 0.18);
+        color: #1a0a10;
+        font-size: clamp(14px, 2.5vw, 16px);
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background 0.1s,
+          box-shadow 0.1s;
+        font-family: "DM Sans", sans-serif;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+      }
+      .nb:hover {
+        background: var(--pl);
+        border-color: var(--p);
+      }
+      .nb:active {
+        background: rgba(232, 48, 110, 0.12);
+        transform: scale(0.96);
+      }
+      .nb.locked {
+        opacity: 0.25;
+        pointer-events: none;
+      }
+      .act-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .abt {
+        width: 100%;
+        padding: 7px 0;
+        border-radius: 8px;
+        border: 1px solid rgba(232, 48, 110, 0.16);
+        background: white;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: "DM Sans", sans-serif;
+        transition: all 0.15s;
+        text-align: center;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        height: 30px;
+        min-height: 30px;
+        line-height: 1;
+      }
+      .abt:hover {
+        background: var(--pl);
+        border-color: var(--p);
+        color: var(--p);
+      }
+
+      /* ── POST ─────────────────────────────────────────────────── */
+      #page-post {
+        padding: 0;
+      }
+      .phero {
+        width: 100%;
+        padding: 52px 20px 24px;
+        text-align: center;
+        color: white;
+        position: relative;
+        overflow: hidden;
+      }
+      .phero.win {
+        background: linear-gradient(160deg, var(--p), var(--pd));
+      }
+      .phero.loss {
+        background: linear-gradient(160deg, #3d0e1a, #1a0a10);
+      }
+      .phero.draw {
+        background: linear-gradient(160deg, #374151, #1f2937);
+      }
+      .phero::before {
+        content: "SUDOKU";
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 160px;
+        color: rgba(255, 255, 255, 0.04);
+        pointer-events: none;
+      }
+      .phero-r {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 54px;
+        letter-spacing: 2px;
+        position: relative;
+        z-index: 1;
+        line-height: 1;
+      }
+      .phero-s {
+        font-size: 12px;
+        opacity: 0.6;
+        margin-top: 5px;
+        position: relative;
+        z-index: 1;
+        letter-spacing: 0.3px;
+      }
+
+      .pbody {
+        padding: 16px;
+        flex: 1;
+      }
+      .score-compare {
+        background: white;
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 12px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+      }
+      .sc-row {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      .sc-player {
+        text-align: center;
+      }
+      .sc-name {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sc-val {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 40px;
+        line-height: 1;
+        letter-spacing: 0.5px;
+      }
+      .sc-val.p1v {
+        color: var(--p);
+      }
+      .sc-val.p2v {
+        color: var(--pu);
+      }
+      .sc-val.neg-score {
+        color: var(--red);
+      }
+      .sc-vs {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 16px;
+        color: var(--muted);
+      }
+      .sc-bars {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+      }
+      .sc-bar {
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(0, 0, 0, 0.06);
+        overflow: hidden;
+      }
+      .sc-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.5s ease;
+      }
+      .sc-fill.f1 {
+        background: var(--p);
+      }
+      .sc-fill.f2 {
+        background: var(--pu);
+      }
+
+      /* Clock breakdown */
+      .clock-breakdown {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .cbd {
+        background: white;
+        border-radius: 10px;
+        padding: 10px;
+        border: 1px solid var(--border);
+      }
+      .cbd-label {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .cbd-val {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 22px;
+        letter-spacing: 0.5px;
+      }
+      .cbd-val.p1 {
+        color: var(--p);
+      }
+      .cbd-val.p2 {
+        color: var(--pu);
+      }
+      .cbd-sub {
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 1px;
+      }
+
+      .stat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+        margin-bottom: 12px;
+      }
+      .stc {
+        background: white;
+        border-radius: 11px;
+        padding: 11px 6px;
+        text-align: center;
+        border: 1px solid var(--border);
+      }
+      .stv {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 24px;
+        color: var(--p);
+        letter-spacing: 0.5px;
+      }
+      .stl {
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: 1px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+      }
+      .player-card {
+        background: white;
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 14px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .pcard-av {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--p), var(--pd));
+        color: white;
+        font-size: 18px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .pcard-info {
+        flex: 1;
+      }
+      .pcard-name {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 22px;
+        letter-spacing: 0.5px;
+        color: var(--deep);
+        line-height: 1;
+      }
+      .pcard-rank {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .pcard-stats {
+        display: flex;
+        gap: 16px;
+        margin-top: 8px;
+      }
+      .pcard-stat {
+        text-align: center;
+      }
+      .pcard-stat-val {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 22px;
+        color: var(--p);
+        letter-spacing: 0.3px;
+        line-height: 1;
+      }
+      .pcard-stat-val.neg {
+        color: var(--red);
+      }
+      .pcard-stat-lbl {
+        font-size: 9px;
+        color: var(--muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+      .elo-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-bottom: 12px;
+      }
+      .eloc {
+        background: white;
+        border-radius: 11px;
+        padding: 11px;
+        text-align: center;
+        border: 1px solid var(--border);
+      }
+      .elo-n {
+        font-size: 9px;
+        color: var(--muted);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .elo-v {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 26px;
+        letter-spacing: 0.5px;
+        margin-top: 2px;
+      }
+      .elo-v.win {
+        color: var(--green);
+      }
+      .elo-v.loss {
+        color: var(--red);
+      }
+      .elo-v.draw {
+        color: var(--muted);
+      }
+
+      /* Rematch */
+      .rcard {
+        background: white;
+        border-radius: 14px;
+        padding: 14px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+      }
+      .rcard-title {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 20px;
+        letter-spacing: 0.5px;
+        color: var(--deep);
+        margin-bottom: 3px;
+      }
+      .rcard-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 12px;
+      }
+      .rtoggle {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        margin-bottom: 10px;
+      }
+      .rtbtn {
+        padding: 8px 4px;
+        border-radius: 9px;
+        border: 1.5px solid var(--border);
+        background: white;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.15s;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+      .rtbtn.on {
+        border-color: var(--p);
+        background: var(--pl);
+        color: var(--pd);
+      }
+      .rtbtn.pu.on {
+        border-color: var(--pu);
+        background: var(--pul);
+        color: var(--pu);
+      }
+
+      .rdiffs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        margin-bottom: 10px;
+      }
+      .rd {
+        padding: 7px 4px;
+        border-radius: 8px;
+        border: 1.5px solid rgba(232, 48, 110, 0.1);
+        background: var(--cream);
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--muted);
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.15s;
+        text-transform: uppercase;
+      }
+      .rd.on {
+        border-color: var(--p);
+        background: var(--pl);
+        color: var(--pd);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--deep);
+        color: white;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+        z-index: 999;
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .toast.hide {
+        opacity: 0;
+        transform: translateX(-50%) translateY(6px);
+      }
+      .toast.penalty {
+        background: var(--red);
+      }
+      .toast.pause {
+        background: #374151;
+      }
+      .cbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        z-index: 100;
+        background: linear-gradient(90deg, var(--p), var(--pu));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.3s;
+      }
+      .cbar.on {
+        transform: scaleX(1);
+      }
+      #penalty-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(220, 38, 38, 0.13);
+        pointer-events: none;
+        z-index: 200;
+        opacity: 0;
+        transition: opacity 0.08s;
+      }
+      #penalty-overlay.show {
+        opacity: 1;
+      }
+
+      /* === final ui lock (v5) === */
+      /* Cells — heavy bold with subtle stroke */
+      .cell {
+        font-weight: 900 !important;
+        -webkit-text-stroke: 0.6px currentColor;
+      }
+      .cell.given,
+      .cell.p1f,
+      .cell.p2f {
+        -webkit-text-stroke: 0.7px currentColor;
+      }
+      /* Numpad — narrow, small white pill buttons */
+      .npwrap {
+        margin-top: 20px !important;
+        max-width: 320px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding: 0 !important;
+      }
+      .numpad {
+        display: grid;
+        grid-template-columns: repeat(9, 1fr);
+        gap: 5px;
+        padding: 0;
+        margin: 0;
+        background: transparent;
+        border: none;
+        box-sizing: border-box;
+      }
+      .nb {
+        aspect-ratio: 1;
+        background: white !important;
+        border: 1px solid rgba(232, 48, 110, 0.15) !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        color: var(--deep);
+        font-family: "DM Sans", system-ui, sans-serif;
+        font-weight: 700 !important;
+        font-size: 20px !important;
+        -webkit-text-stroke: 0.2px currentColor;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        letter-spacing: 0;
+        padding: 0;
+        transform: none !important;
+      }
+      .nb:hover {
+        border-color: var(--p) !important;
+        background: #fff8fb !important;
+        transform: none !important;
+      }
+      .nb:active {
+        background: #fff0f6 !important;
+        transform: scale(0.95) !important;
+      }
+      /* Erase row — narrow pill below numpad */
+      .act-row {
+        max-width: 320px;
+        margin: 12px auto 0 auto;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      .abt {
+        width: 100%;
+        padding: 10px;
+        background: white;
+        border: 1px solid rgba(232, 48, 110, 0.15);
+        border-radius: 8px;
+        color: #b07090;
+        font-family: "DM Sans", system-ui, sans-serif;
+        font-weight: 600;
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        box-sizing: border-box;
+      }
+      .abt:hover {
+        background: #fff0f6;
+        color: var(--p);
+        border-color: var(--p);
+      }
+      /* === end final ui lock === */
+    </style>
+  </head>
+  <body>
+    <div class="cbar" id="cbar"></div>
+    <div class="toast hide" id="toast"></div>
+    <div id="penalty-overlay"></div>
+
+    <!-- PAUSE OVERLAY -->
+    <div class="pause-overlay" id="pause-overlay">
+      <div class="pause-title">PAUSED</div>
+      <div class="pause-sub">Game clock is stopped</div>
+      <div class="pause-meta" id="pause-scores">P1: 0 pts | P2: 0 pts</div>
+      <div class="pause-btns">
+        <button class="pbtn-resume" onclick="resumeGame()">Resume Game</button>
+        <button class="pbtn-quit" onclick="goHome()">Quit to Home</button>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="kicker">Competitive Puzzle</div>
+      <h1 class="htitle">SUDOKU<span>1v1</span></h1>
+      <p class="hsub">Most points wins. Mistakes cost clock time.</p>
+
+      <div class="mwrap">
+        <div class="slabel">Game mode</div>
+        <div class="mcards">
+          <div class="mc rt on" onclick="pickMode('realtime', this)">
+            <div class="mc-row">
+              <div class="mc-name">Real-time Race</div>
+              <div class="mc-tag">Live</div>
+            </div>
+            <div class="mc-desc">
+              Both players solve at the same time. Most points when time runs
+              out wins.
+            </div>
+            <div class="mc-radio"></div>
+          </div>
+          <div class="mc tb" onclick="pickMode('turnbased', this)">
+            <div class="mc-row">
+              <div class="mc-name">Turn-based</div>
+              <div class="mc-tag">Strategy</div>
+            </div>
+            <div class="mc-desc">
+              Alternate turns with individual clocks. Wrong answers penalise
+              your own clock.
+            </div>
+            <div class="mc-radio"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dwrap">
+        <div class="slabel">Difficulty</div>
+        <div class="dgrid">
+          <button class="dbt" onclick="setD('easy', this)">Easy</button>
+          <button class="dbt on" onclick="setD('medium', this)">Medium</button>
+          <button class="dbt" onclick="setD('hard', this)">Hard</button>
+          <button class="dbt" onclick="setD('expert', this)">Expert</button>
+        </div>
+      </div>
+
+      <div style="width: 100%; max-width: 360px; margin: 0 auto 16px">
+        <div class="slabel" style="margin-bottom: 8px">Your nickname</div>
+        <input
+          class="jinput"
+          id="nickinput"
+          placeholder="Enter your name..."
+          maxlength="16"
+          style="
+            letter-spacing: 0;
+            text-transform: none;
+            font-size: 14px;
+            margin-bottom: 0;
+            width: 100%;
+          "
+        />
+      </div>
+      <button class="btn-p" onclick="goCreate()">Create Room</button>
+      <button class="btn-o" onclick="goJoin()">Join with Code</button>
+    </div>
+
+    <!-- LOBBY -->
+    <div class="page" id="page-lobby">
+      <div class="lhead">
+        <button class="back" onclick="goHome()">Back</button>
+        <h2>Game Lobby</h2>
+        <div class="lhead-sub" id="lsub">Waiting for opponent...</div>
+        <div class="ltags">
+          <div class="ltag" id="ltag-mode">Real-time</div>
+
+          <div class="ltag" id="ltag-diff">Medium</div>
+        </div>
+        <div class="nick-banner" id="nick-banner">
+          <div class="nick-av" id="nick-av">?</div>
+          <div class="nick-name" id="nick-name-display">
+            Set your nickname below
+          </div>
+        </div>
+      </div>
+      <div class="lbody">
+        <div class="code-card" id="ccard" style="display: none">
+          <div class="clbl">Share this code</div>
+          <div class="cval" id="cval">------</div>
+          <div class="ccopy" onclick="copyCode()">Copy Code</div>
+        </div>
+
+        <div id="jrow" style="display: none; margin-bottom: 10px">
+          <input
+            class="jinput"
+            id="jinput"
+            placeholder="ENTER CODE"
+            maxlength="6"
+          />
+          <button class="btn-p" style="margin: 0" onclick="doJoin()">
+            Join Game
+          </button>
+        </div>
+        <div class="pslots">
+          <div class="pslot p1">
+            <div class="pav" id="p1av">P1</div>
+            <div class="pname" id="p1nm">You</div>
+            <div class="pstat">
+              <div class="sdot go"></div>
+              Ready
+            </div>
+          </div>
+          <div class="pslot p2">
+            <div
+              class="pav"
+              id="p2av"
+              style="background: #f1f5f9; color: #94a3b8"
+            >
+              ---
+            </div>
+            <div class="pname" id="p2nm" style="color: var(--muted)">
+              Waiting...
+            </div>
+            <div class="pstat">
+              <div class="sdot wait" id="p2dot"></div>
+              <span id="p2st">Not joined</span>
+            </div>
+          </div>
+        </div>
+        <button
+          class="btn-p"
+          id="sbtn"
+          style="opacity: 0.45; pointer-events: none"
+        >
+          Waiting for opponent...
+        </button>
+      </div>
+    </div>
+
+    <!-- GAME -->
+    <div class="page" id="page-game">
+      <div class="ghead">
+        <!-- HUD: scores + shared clock -->
+        <div class="hud-row">
+          <div class="hud-player" id="hud-p1">
+            <div class="hud-name" id="hud-name-p1">You</div>
+            <div class="hud-score" id="hs-p1">0</div>
+            <div class="hud-delta" id="hd-p1"></div>
+          </div>
+          <div class="hud-center">
+            <div class="hud-time" id="shared-timer">5:00</div>
+            <div class="hud-time-lbl">Time remaining</div>
+            <div class="cells-left" id="cells-left">— cells left</div>
+            <button class="pause-btn" id="pause-btn" onclick="togglePause()">
+              II
+            </button>
+          </div>
+          <div class="hud-player right" id="hud-p2">
+            <div class="hud-name" id="hud-name-p2">Opponent</div>
+            <div class="hud-score" id="hs-p2">0</div>
+            <div class="hud-delta" id="hd-p2"></div>
+          </div>
+        </div>
+        <div class="pbar-row">
+          <div class="pbar">
+            <div class="pb-fill c1" id="pp1" style="width: 0%"></div>
+          </div>
+          <div class="pbar">
+            <div class="pb-fill c2" id="pp2" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tbanner gone" id="tbanner">
+        <div class="tb-left">
+          <div class="tb-dot"></div>
+          <div>
+            <div class="tb-title" id="tlabel">Your Turn</div>
+            <div class="tb-sub" id="tsub">Place a number</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bwrap">
+        <div
+          class="board"
+          id="board"
+          role="grid"
+          aria-label="Sudoku board"
+        ></div>
+      </div>
+
+      <div class="npwrap">
+        <div
+          class="numpad"
+          id="numpad"
+          role="group"
+          aria-label="Number input"
+        ></div>
+        <div class="act-row">
+          <button
+            class="abt"
+            onclick="eraseCell()"
+            aria-label="Erase selected cell"
+          >
+            Erase
+          </button>
+        </div>
+      </div>
+      <button
+        class="chat-btn"
+        id="chat-btn"
+        onclick="toggleChat()"
+        aria-label="Quick chat"
+        style="display: flex"
+      >
+        💬
+      </button>
+      <div
+        class="chat-panel"
+        id="chat-panel"
+        role="dialog"
+        aria-label="Quick messages"
+      >
+        <div class="chat-msg" onclick="sendChat('Good game!')">Good game!</div>
+        <div class="chat-msg" onclick="sendChat('Nice move!')">Nice move!</div>
+        <div class="chat-msg" onclick="sendChat('So close!')">So close!</div>
+        <div class="chat-msg" onclick="sendChat('I got this.')">
+          I got this.
+        </div>
+        <div class="chat-msg" onclick="sendChat('Lucky!')">Lucky!</div>
+        <div class="chat-msg" onclick="sendChat('Rematch?')">Rematch?</div>
+      </div>
+      <div class="chat-popup" id="chat-popup">
+        <div
+          class="chat-popup-av"
+          id="chat-popup-av"
+          style="background: #ff6b9d"
+        >
+          ?
+        </div>
+        <div>
+          <div class="chat-popup-msg" id="chat-popup-msg">Good game!</div>
+          <div class="chat-popup-from">
+            From <strong id="chat-popup-sender">Player</strong>
+          </div>
+        </div>
+        <button class="chat-popup-close" onclick="closeChatPopup()">×</button>
+      </div>
+    </div>
+
+    <!-- POST -->
+    <div class="page" id="page-post">
+      <div class="phero win" id="phero">
+        <div class="phero-r" id="presult">VICTORY</div>
+        <div class="phero-s" id="psub">Medium — Real-time Race</div>
+      </div>
+      <div class="pbody">
+        <div class="player-card" id="player-card">
+          <div class="pcard-av" id="pc-av">M</div>
+          <div class="pcard-info">
+            <div class="pcard-name" id="pc-name">You</div>
+            <div class="pcard-rank" id="pc-rank">1st of 2</div>
+            <div class="pcard-stats">
+              <div class="pcard-stat">
+                <div class="pcard-stat-val" id="pc-score">0</div>
+                <div class="pcard-stat-lbl">Score</div>
+              </div>
+              <div class="pcard-stat">
+                <div class="pcard-stat-val" id="pc-firsts">0</div>
+                <div class="pcard-stat-lbl">Firsts</div>
+              </div>
+              <div class="pcard-stat">
+                <div class="pcard-stat-val" id="pc-streak">0</div>
+                <div class="pcard-stat-lbl">Best streak</div>
+              </div>
+              <div class="pcard-stat">
+                <div class="pcard-stat-val" id="pc-mistakes">0</div>
+                <div class="pcard-stat-lbl">Mistakes</div>
+              </div>
+              <div class="pcard-stat">
+                <div class="pcard-stat-val" id="pc-time">0:00</div>
+                <div class="pcard-stat-lbl">Time left</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="score-compare">
+          <div class="sc-row">
+            <div class="sc-player">
+              <div class="sc-name">You</div>
+              <div class="sc-val p1v" id="fs1">0</div>
+            </div>
+            <div class="sc-vs">VS</div>
+            <div class="sc-player">
+              <div class="sc-name">Opponent</div>
+              <div class="sc-val p2v" id="fs2">0</div>
+            </div>
+          </div>
+          <div class="sc-bars">
+            <div class="sc-bar">
+              <div class="sc-fill f1" id="sbar1" style="width: 50%"></div>
+            </div>
+            <div class="sc-bar">
+              <div class="sc-fill f2" id="sbar2" style="width: 50%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="clock-breakdown">
+          <div class="cbd">
+            <div class="cbd-label">Your Time Left</div>
+            <div class="cbd-val p1" id="final-ct-p1">0:00</div>
+            <div class="cbd-sub">of starting clock</div>
+          </div>
+          <div class="cbd">
+            <div class="cbd-label">Opp Time Left</div>
+            <div class="cbd-val p2" id="final-ct-p2">0:00</div>
+            <div class="cbd-sub">of starting clock</div>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stc">
+            <div class="stv" id="fmoves">0</div>
+            <div class="stl">Moves</div>
+          </div>
+          <div class="stc">
+            <div class="stv" id="facc">0%</div>
+            <div class="stl">Accuracy</div>
+          </div>
+          <div class="stc">
+            <div class="stv" id="fpenalty">0</div>
+            <div class="stl">Penalties</div>
+          </div>
+        </div>
+        <div class="elo-row">
+          <div class="eloc">
+            <div class="elo-n">Your ELO</div>
+            <div class="elo-v win" id="ep1">+24</div>
+          </div>
+          <div class="eloc">
+            <div class="elo-n">Opp ELO</div>
+            <div class="elo-v loss" id="ep2">-24</div>
+          </div>
+        </div>
+        <div class="rcard">
+          <div class="rcard-title">Play Again</div>
+          <div class="rcard-sub">Same settings or adjust below</div>
+          <div class="rtoggle">
+            <div class="rtbtn on" id="rm-rt" onclick="setRM('realtime', this)">
+              Real-time
+            </div>
+            <div class="rtbtn pu" id="rm-tb" onclick="setRM('turnbased', this)">
+              Turn-based
+            </div>
+          </div>
+          <div class="rdiffs">
+            <div class="rd" onclick="setRD('easy', this)">Easy</div>
+            <div class="rd on" onclick="setRD('medium', this)">Med</div>
+            <div class="rd" onclick="setRD('hard', this)">Hard</div>
+            <div class="rd" onclick="setRD('expert', this)">Expert</div>
+          </div>
+          <button class="btn-p" onclick="rematch()">Rematch</button>
+        </div>
+        <button class="btn-o" onclick="goHome()">Back to Home</button>
+      </div>
+    </div>
+
+    <script>
+      // ── State ──────────────────────────────────────────────────────
+      let ws = null,
+        roomCode = "",
+        selectedCell = -1;
+      let boardData = Array(81).fill(0),
+        givenCells = new Set();
+      let scores = [0, 0],
+        diff = "medium",
+        myIdx = -1;
+      let gameMode = "realtime";
+
+      // Time control
+      const baseTime = 300; // seconds per player
+      const increment = 0; // seconds added per move (chess increment)
+
+      // Per-player clocks (chess-style)
+      let clocks = [300, 300]; // each player's remaining seconds
+      let activeClockIdx = 0; // which clock is counting down (turn-based)
+      let clockIv = null;
+
+      // Shared clock (real-time mode)
+      let sharedSecs = 300;
+      let sharedIv = null;
+
+      // Turn-based
+      let myTurn = false,
+        currentTurn = 0;
+
+      // Pause
+      let paused = false;
+      let pauseStartTime = 0;
+
+      // Stats
+      let myMoves = 0,
+        myCorrect = 0,
+        myWrong = 0,
+        myFirsts = 0;
+      let myNickname = "Player";
+      let oppSelectedCell = -1;
+      let correctCells = new Set();
+      let currentStreak = 0,
+        longestStreak = 0;
+      let wrongCells = new Set();
+      let placedBy = {}; // idx -> playerIndex who placed it
+      let lastPlacedCell = -1;
+      let rematchDiff = "medium",
+        rematchMode = "realtime";
+
+      // ── Format time ────────────────────────────────────────────────
+      function fmt(secs) {
+        const m = Math.floor(Math.max(0, secs) / 60);
+        const s = Math.max(0, secs) % 60;
+        return m + ":" + String(s).padStart(2, "0");
+      }
+
+      // ── Nav ────────────────────────────────────────────────────────
+      function showPage(id) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById("page-" + id).classList.add("active");
+        window.scrollTo(0, 0);
+      }
+      function goHome() {
+        stopAll();
+        showPage("home");
+      }
+
+      // ── Home controls ──────────────────────────────────────────────
+      function pickMode(mode, el) {
+        gameMode = mode;
+        document
+          .querySelectorAll(".mc")
+          .forEach((c) => c.classList.remove("on"));
+        el.classList.add("on");
+      }
+
+      function setD(d, b) {
+        diff = d;
+        document
+          .querySelectorAll(".dbt")
+          .forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+      }
+      function setRD(d, b) {
+        rematchDiff = d;
+        document
+          .querySelectorAll(".rd")
+          .forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+      }
+      function setRM(mode, el) {
+        rematchMode = mode;
+        document.getElementById("rm-rt").classList.remove("on");
+        document.getElementById("rm-tb").classList.remove("on");
+        el.classList.add("on");
+      }
+
+      // ── WebSocket ──────────────────────────────────────────────────
+      function updateNickDisplay() {
+        const av = document.getElementById("nick-av");
+        const nm = document.getElementById("nick-name-display");
+        if (av) av.textContent = myNickname.charAt(0).toUpperCase();
+        if (nm) nm.textContent = myNickname;
+        const hudNm = document.getElementById("hud-name-p1");
+        if (hudNm) hudNm.textContent = myNickname;
+      }
+
+      function connect(action) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          if (action === "create") createRoom();
+          return;
+        }
+        ws = new WebSocket("ws://localhost:9002");
+        ws.onopen = () => {
+          document.getElementById("cbar").classList.add("on");
+          if (action === "create") createRoom();
+        };
+        ws.onclose = () => {
+          document.getElementById("cbar").classList.remove("on");
+          showToast("Disconnected");
+        };
+        ws.onerror = () => showToast("Cannot connect — start the server first");
+        ws.onmessage = (e) => handleMsg(e.data);
+      }
+      function connectJoin(cb) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          cb();
+          return;
+        }
+        ws = new WebSocket("ws://localhost:9002");
+        ws.onopen = () => {
+          document.getElementById("cbar").classList.add("on");
+          cb();
+        };
+        ws.onclose = () =>
+          document.getElementById("cbar").classList.remove("on");
+        ws.onerror = () => showToast("Cannot connect");
+        ws.onmessage = (e) => handleMsg(e.data);
+      }
+      function send(m) {
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(m);
+      }
+
+      // ── Room ───────────────────────────────────────────────────────
+      function goCreate() {
+        myNickname =
+          document.getElementById("nickinput").value.trim() || "Player 1";
+        updateNickDisplay();
+        connect("create");
+      }
+      function goJoin() {
+        myNickname =
+          document.getElementById("nickinput").value.trim() || "Player 2";
+        myIdx = 1;
+        showPage("lobby");
+        document.getElementById("jrow").style.display = "block";
+        document.getElementById("ccard").style.display = "none";
+        document.getElementById("lsub").textContent =
+          "Enter a room code to join";
+        const p1nm = document.getElementById("p1nm");
+        if (p1nm) p1nm.textContent = myNickname;
+        const p1av = document.getElementById("p1av");
+        if (p1av) p1av.textContent = myNickname.charAt(0).toUpperCase();
+      }
+      function createRoom() {
+        myNickname =
+          document.getElementById("nickinput").value.trim() || "Player 1";
+        updateNickDisplay();
+        myIdx = 0;
+        showPage("lobby");
+        document.getElementById("ccard").style.display = "block";
+        document.getElementById("jrow").style.display = "none";
+        document.getElementById("ltag-mode").textContent =
+          gameMode === "realtime" ? "Real-time" : "Turn-based";
+        document.getElementById("ltag-diff").textContent =
+          diff.charAt(0).toUpperCase() + diff.slice(1);
+        const p1nm = document.getElementById("p1nm");
+        if (p1nm) p1nm.textContent = myNickname;
+        const p1av = document.getElementById("p1av");
+        if (p1av) p1av.textContent = myNickname.charAt(0).toUpperCase();
+        send("create:" + myNickname);
+      }
+      function doJoin() {
+        myNickname =
+          document.getElementById("nickinput").value.trim() || "Player 2";
+        updateNickDisplay();
+        const p1nm = document.getElementById("p1nm");
+        if (p1nm) p1nm.textContent = myNickname;
+        const p1av = document.getElementById("p1av");
+        if (p1av) p1av.textContent = myNickname.charAt(0).toUpperCase();
+        const c = document.getElementById("jinput").value.toUpperCase().trim();
+        if (c.length !== 6) {
+          showToast("Enter a 6-letter code");
+          return;
+        }
+        roomCode = c;
+        myIdx = 1;
+        connectJoin(() => send("join:" + c + ":" + myNickname));
+      }
+      function copyCode() {
+        navigator.clipboard
+          .writeText(roomCode)
+          .then(() => showToast("Code copied"));
+      }
+      function rematch() {
+        gameMode = rematchMode;
+        diff = rematchDiff;
+        scores = [0, 0];
+        myMoves = 0;
+        myCorrect = 0;
+        myWrong = 0;
+        connect("create");
+        showPage("lobby");
+      }
+
+      // ── Messages ───────────────────────────────────────────────────
+      function handleMsg(msg) {
+        if (msg.startsWith("room_created:")) {
+          roomCode = msg.split(":")[1];
+          document.getElementById("cval").textContent = roomCode;
+        } else if (msg === "player_joined") {
+          document.getElementById("p2av").textContent = "P2";
+          document.getElementById("p2av").style.cssText =
+            "background:var(--pul);color:var(--pu)";
+          document.getElementById("p2nm").textContent = "Opponent";
+          document.getElementById("p2nm").style.color = "";
+          document.getElementById("p2dot").className = "sdot go";
+          document.getElementById("p2st").textContent = "Ready";
+          document.getElementById("lsub").textContent = "Both players ready";
+          showToast("Opponent connected");
+        } else if (msg.startsWith("start:")) {
+          const vals = msg
+            .substring(6)
+            .split(",")
+            .filter((v) => v !== "");
+          boardData = vals.map(Number);
+          givenCells.clear();
+          boardData.forEach((v, i) => {
+            if (v !== 0) givenCells.add(i);
+          });
+          scores = [0, 0];
+          myMoves = 0;
+          myCorrect = 0;
+          myWrong = 0;
+          myFirsts = 0;
+          correctCells.clear();
+          wrongCells.clear();
+          placedBy = {};
+          lastPlacedCell = -1;
+          currentStreak = 0;
+          longestStreak = 0;
+          paused = false;
+          clocks = [baseTime, baseTime];
+          sharedSecs = baseTime;
+
+          setupGameUI();
+          // Update HUD names
+          const nn = document.getElementById("hud-name-p1");
+          const nn2 = document.getElementById("hud-name-p2");
+          if (nn) nn.textContent = myNickname;
+          if (nn2) nn2.textContent = "Opponent";
+          renderBoard();
+          showPage("game");
+          startClocks();
+        } else if (msg.startsWith("names:")) {
+          // Server sends both player names at game start
+          const nameParts = msg.substring(6).split(":");
+          const p1name = nameParts[0] || "Player 1";
+          const p2name = nameParts[1] || "Player 2";
+          // Set my name and opponent name based on myIdx
+          const myName = myIdx === 0 ? p1name : p2name;
+          const oppName = myIdx === 0 ? p2name : p1name;
+          window.oppNickname = oppName;
+          const p1el = document.getElementById("hud-name-p1");
+          if (p1el) p1el.textContent = myName;
+          const p2el = document.getElementById("hud-name-p2");
+          if (p2el) p2el.textContent = oppName;
+        } else if (msg.startsWith("turn:")) {
+          if (gameMode === "turnbased") {
+            currentTurn = parseInt(msg.split(":")[1]);
+            myTurn = currentTurn === myIdx;
+            // Add increment to the player who just moved
+            const prevTurn = 1 - currentTurn;
+            clocks[prevTurn] = Math.min(
+              clocks[prevTurn] + increment,
+              baseTime * 2,
+            );
+            activeClockIdx = currentTurn;
+            updateBanner();
+            updateClockDisplay();
+          }
+        } else if (msg.startsWith("update:")) {
+          const parts = msg.substring(7).split(",");
+          // Server sends: update:playerIdx,ROOMCODE,row,col,val
+          const placer = parseInt(parts[0]);
+          const row = parseInt(parts[2]),
+            col = parseInt(parts[3]),
+            val = parseInt(parts[4]);
+          const idx = row * 9 + col;
+          if (isNaN(row) || isNaN(col) || isNaN(val)) {
+            // Fallback: old format update:ROOMCODE,row,col,val
+            const r2 = parseInt(parts[1]),
+              c2 = parseInt(parts[2]),
+              v2 = parseInt(parts[3]);
+            const i2 = r2 * 9 + c2;
+            boardData[i2] = v2;
+            if (v2 !== 0)
+              placedBy[i2] = i2 === lastPlacedCell ? myIdx : 1 - myIdx;
+            else delete placedBy[i2];
+            renderBoard();
+          } else {
+            boardData[idx] = val;
+            if (val !== 0)
+              placedBy[idx] = idx === lastPlacedCell ? myIdx : 1 - myIdx;
+            else delete placedBy[idx];
+            if (idx !== lastPlacedCell && val !== 0) {
+              correctCells.delete(idx);
+              wrongCells.delete(idx);
+            }
+            renderBoard();
+          }
+        } else if (msg.startsWith("scores:")) {
+          const s = msg
+            .substring(7)
+            .split(",")
+            .filter((v) => v !== "");
+          const prev0 = scores[0],
+            prev1 = scores[1];
+          scores[0] = parseInt(s[0]) || 0;
+          scores[1] = parseInt(s[1]) || 0;
+          if (scores[0] !== prev0) showScoreDelta(0, scores[0] - prev0);
+          if (scores[1] !== prev1) showScoreDelta(1, scores[1] - prev1);
+          updateClockDisplay();
+          updateProg();
+        } else if (msg === "move_correct") {
+          myCorrect++;
+          myFirsts++;
+          currentStreak++;
+          if (currentStreak > longestStreak) longestStreak = currentStreak;
+          if (lastPlacedCell >= 0) {
+            correctCells.add(lastPlacedCell);
+            wrongCells.delete(lastPlacedCell);
+          }
+          renderBoard();
+        } else if (msg === "invalid_move") {
+          myWrong++;
+          currentStreak = 0;
+          if (lastPlacedCell >= 0) {
+            wrongCells.add(lastPlacedCell);
+            correctCells.delete(lastPlacedCell);
+            renderBoard();
+            const cells = document.querySelectorAll(".cell");
+            // find the cell with this index
+            const errEl = Array.from(cells).find(
+              (c) => parseInt(c.dataset.idx) === lastPlacedCell,
+            );
+            if (errEl) {
+              errEl.classList.add("err");
+              setTimeout(() => errEl.classList.remove("err"), 500);
+            }
+          }
+        } else if (msg.startsWith("game_over:")) {
+          stopAll();
+          showPost();
+        } else if (msg === "game_paused") {
+          if (!paused) {
+            paused = true;
+            document.getElementById("pause-overlay").classList.add("show");
+            document.getElementById("pause-btn").textContent = ">";
+            document.getElementById("pause-scores").textContent =
+              "P1: " + scores[0] + " pts  |  P2: " + scores[1] + " pts";
+          }
+        } else if (msg === "game_resumed") {
+          if (paused) {
+            paused = false;
+            document.getElementById("pause-overlay").classList.remove("show");
+            document.getElementById("pause-btn").textContent = "II";
+          }
+        } else if (msg.startsWith("penalty:")) {
+          const parts = msg.substring(8).split(":");
+          const secs = parseInt(parts[0]) || 30;
+          const offenderIdx = parts.length > 1 ? parseInt(parts[1]) : -1;
+          if (offenderIdx >= 0 && offenderIdx < 2) {
+            clocks[offenderIdx] = Math.max(0, clocks[offenderIdx] - secs);
+          }
+          updateClockDisplay();
+          flashPenalty();
+          const isMe = offenderIdx === myIdx;
+          if (isMe) {
+            showToast("-5 pts  |  -" + secs + " sec your clock", "penalty");
+            const el = document.querySelectorAll(".cell")[selectedCell];
+            if (el) {
+              el.classList.add("err");
+              setTimeout(() => el.classList.remove("err"), 400);
+            }
+          } else {
+            showToast("Opponent: -5 pts  |  -" + secs + " sec", "penalty");
+          }
+        } else if (msg.startsWith("opp_select:")) {
+          oppSelectedCell = parseInt(msg.split(":")[1]);
+          renderBoard();
+        } else if (msg.startsWith("opp_name:")) {
+          const oppName = msg.substring(9);
+          window.oppNickname = oppName;
+          // Update HUD opponent name
+          const el = document.getElementById("hud-name-p2");
+          if (el) el.textContent = oppName;
+          // Update post-match opponent display
+          const fs2name = document.querySelector(
+            ".sc-player:last-child .sc-name",
+          );
+          if (fs2name) fs2name.textContent = oppName;
+          // Update lobby slot
+          const p2nm = document.getElementById("p2nm");
+          if (p2nm) {
+            p2nm.textContent = oppName;
+            p2nm.style.color = "";
+          }
+          const p2av = document.getElementById("p2av");
+          if (p2av) {
+            p2av.textContent = oppName.charAt(0).toUpperCase();
+            p2av.style.cssText = "background:var(--pul);color:var(--pu)";
+          }
+        } else if (msg.startsWith("chat:")) {
+          const chatParts = msg.split(":");
+          const chatMsg = chatParts.slice(2).join(":");
+          if (!chatMsg.startsWith("__NM")) {
+            const isMine = window._lastSentChat === chatMsg;
+            if (isMine) {
+              window._lastSentChat = null;
+              return;
+            } // skip own echo
+            // Opponent's message — show on receiver's screen
+            chatOpen = false;
+            const cp = document.getElementById("chat-panel");
+            if (cp) cp.classList.remove("show");
+            showChatBubble(chatMsg, false, window.oppNickname || "Opponent");
+          }
+        } else if (msg === "opponent_disconnected") {
+          showToast("Opponent disconnected");
+          stopAll();
+        }
+      }
+
+      // ── Game UI setup ──────────────────────────────────────────────
+      function setupGameUI() {
+        if (gameMode === "turnbased") {
+          currentTurn = 0;
+          myTurn = myIdx === 0;
+          activeClockIdx = 0;
+          document.getElementById("tbanner").className =
+            "tbanner " + (myTurn ? "yours" : "theirs");
+
+          updateBanner();
+          const _ar = document.getElementById("act-row");
+          if (_ar)
+            _ar.innerHTML =
+              '<button class="abt" onclick="eraseCell()">Erase</button>';
+        } else {
+          document.getElementById("tbanner").className = "tbanner gone";
+
+          const _ar = document.getElementById("act-row");
+          if (_ar)
+            _ar.innerHTML =
+              '<button class="abt" onclick="eraseCell()">Erase</button>';
+        }
+        updateClockDisplay();
+      }
+
+      // ── Clocks ─────────────────────────────────────────────────────
+      function startClocks() {
+        clearInterval(clockIv);
+        clockIv = setInterval(() => {
+          if (paused) return;
+          if (gameMode === "realtime") {
+            clocks[0]--;
+            clocks[1]--;
+            if (clocks[0] <= 0 || clocks[1] <= 0) {
+              clocks[0] = Math.max(0, clocks[0]);
+              clocks[1] = Math.max(0, clocks[1]);
+              stopAll();
+              showPost();
+              return;
+            }
+          } else {
+            clocks[activeClockIdx]--;
+            if (clocks[activeClockIdx] <= 0) {
+              clocks[activeClockIdx] = 0;
+              stopAll();
+              showPost();
+              return;
+            }
+          }
+          updateClockDisplay();
+        }, 1000);
+      }
+
+      function updateClockDisplay() {
+        const tEl = document.getElementById("shared-timer");
+        const myTime = clocks[myIdx] ?? 0;
+        tEl.textContent = fmt(myTime);
+        tEl.className = "hud-time" + (myTime <= 60 ? " low" : "");
+        const myScore = scores[myIdx] ?? 0;
+        const oppScore = scores[1 - myIdx] ?? 0;
+        const s1el = document.getElementById("hs-p1");
+        const s2el = document.getElementById("hs-p2");
+        s1el.textContent = myScore;
+        s2el.textContent = oppScore;
+        s1el.style.color = myScore < 0 ? "#ff6b6b" : "white";
+        s2el.style.color = oppScore < 0 ? "#ff6b6b" : "white";
+      }
+
+      function showScoreDelta(playerIdx, delta) {
+        const isMine = playerIdx === myIdx;
+        const id = isMine ? "hd-p1" : "hd-p2";
+        const scoreId = isMine ? "hs-p1" : "hs-p2";
+        const el = document.getElementById(id);
+        const scoreEl = document.getElementById(scoreId);
+        el.textContent = (delta > 0 ? "+" : "") + delta;
+        el.className = "hud-delta " + (delta > 0 ? "pos" : "neg");
+        scoreEl.classList.add("bump");
+        setTimeout(() => {
+          el.textContent = "";
+          el.className = "hud-delta";
+          scoreEl.classList.remove("bump");
+        }, 1200);
+      }
+
+      function stopAll() {
+        clearInterval(clockIv);
+      }
+
+      // ── Pause / Resume ─────────────────────────────────────────────
+      function togglePause() {
+        if (!paused) pauseGame();
+        else resumeGame();
+      }
+      function pauseGame() {
+        send("pause:" + roomCode);
+      }
+      function resumeGame() {
+        send("resume:" + roomCode);
+      }
+
+      // ── Turn banner ────────────────────────────────────────────────
+      function updateBanner() {
+        const b = document.getElementById("tbanner");
+        b.className = "tbanner " + (myTurn ? "yours" : "theirs");
+        document.getElementById("tlabel").textContent = myTurn
+          ? "Your Turn"
+          : "Opponent Turn";
+        document.getElementById("tsub").textContent = myTurn
+          ? "Wrong answer penalises both clocks by 30s"
+          : "Wait for your turn";
+        document
+          .querySelectorAll(".nb")
+          .forEach((n) => n.classList.toggle("locked", !myTurn));
+        if (!myTurn) selectedCell = -1;
+        renderBoard();
+      }
+
+      // ── Board ──────────────────────────────────────────────────────
+      function renderBoard() {
+        const b = document.getElementById("board");
+        b.innerHTML = "";
+        const canPlay = gameMode === "realtime" || myTurn;
+        boardData.forEach((val, i) => {
+          const row = Math.floor(i / 9),
+            col = i % 9;
+          const c = document.createElement("div");
+          c.className = "cell";
+          c.dataset.idx = i;
+          if (givenCells.has(i)) c.classList.add("given");
+          else if (!canPlay) c.classList.add("locked");
+          if (i === selectedCell) c.classList.add("sel");
+          if (col === 2 || col === 5) c.classList.add("br");
+          if (row === 2 || row === 5) c.classList.add("bb");
+          if (val !== 0 && !givenCells.has(i)) {
+            if (correctCells.has(i)) {
+              c.classList.add("correct");
+            } else if (wrongCells.has(i)) {
+              c.classList.add("wrong");
+            } else {
+              c.classList.add(placedBy[i] === myIdx ? "p1f" : "p2f");
+            }
+          }
+          // Ghost cell — show where opponent is looking
+          if (i === oppSelectedCell && val === 0 && !givenCells.has(i)) {
+            c.classList.add(myIdx === 0 ? "ghost" : "ghost-p1");
+          }
+          if (val !== 0) c.textContent = val;
+          if (canPlay && !givenCells.has(i))
+            c.onclick = () => {
+              selectedCell = i;
+              send("select:" + roomCode + "," + i);
+              renderBoard();
+            };
+          b.appendChild(c);
+        });
+      }
+
+      function buildNumpad() {
+        const np = document.getElementById("numpad");
+        np.innerHTML = "";
+        for (let n = 1; n <= 9; n++) {
+          const b = document.createElement("div");
+          b.className = "nb";
+          b.textContent = n;
+          b.onclick = () => place(n);
+          np.appendChild(b);
+        }
+      }
+
+      function place(n) {
+        if (paused) return;
+        const canPlay = gameMode === "realtime" || myTurn;
+        if (
+          !canPlay ||
+          selectedCell === -1 ||
+          !roomCode ||
+          givenCells.has(selectedCell)
+        )
+          return;
+        myMoves++;
+        lastPlacedCell = selectedCell;
+        const row = Math.floor(selectedCell / 9),
+          col = selectedCell % 9;
+        send("move:" + roomCode + "," + row + "," + col + "," + n);
+        if (gameMode === "turnbased") {
+          myTurn = false;
+          updateBanner();
+        }
+      }
+      function eraseCell() {
+        if (paused || selectedCell === -1 || givenCells.has(selectedCell))
+          return;
+        if (boardData[selectedCell] === 0) return;
+        const row = Math.floor(selectedCell / 9),
+          col = selectedCell % 9;
+        send("erase:" + roomCode + "," + row + "," + col);
+      }
+
+      function updateProg() {
+        const total = 81 - givenCells.size;
+        const filled = boardData.filter(
+          (v, i) => !givenCells.has(i) && v !== 0,
+        ).length;
+        const remaining = total - filled;
+        document.getElementById("pp1").style.width =
+          Math.round((filled / total) * 100) + "%";
+        document.getElementById("pp2").style.width =
+          Math.round(
+            (scores[1] / (Math.max(scores[0], scores[1]) || 1)) * 100,
+          ) + "%";
+        const cl = document.getElementById("cells-left");
+        if (cl)
+          cl.textContent =
+            remaining + " " + (remaining === 1 ? "cell" : "cells") + " left";
+      }
+
+      function flashPenalty() {
+        const o = document.getElementById("penalty-overlay");
+        o.classList.add("show");
+        setTimeout(() => o.classList.remove("show"), 220);
+      }
+
+      // ── Post match ─────────────────────────────────────────────────
+      function showPost() {
+        const s0 = scores[myIdx],
+          s1 = scores[1 - myIdx];
+        const won = s0 > s1,
+          draw = s0 === s1;
+        document.getElementById("phero").className =
+          "phero " + (draw ? "draw" : won ? "win" : "loss");
+        document.getElementById("presult").textContent = draw
+          ? "DRAW"
+          : won
+            ? "VICTORY"
+            : "DEFEATED";
+        document.getElementById("psub").textContent =
+          myNickname +
+          " · " +
+          diff.charAt(0).toUpperCase() +
+          diff.slice(1) +
+          " — " +
+          (gameMode === "realtime" ? "Real-time Race" : "Turn-based");
+        const fs1el = document.getElementById("fs1");
+        fs1el.textContent = s0;
+        fs1el.className = "sc-val p1v" + (s0 < 0 ? " neg-score" : "");
+        document.getElementById("fs2").textContent = s1;
+        const total = s0 + s1 || 1;
+        document.getElementById("sbar1").style.width =
+          Math.round(
+            (Math.max(0, s0) / (Math.max(0, s0) + Math.max(0, s1) || 1)) * 100,
+          ) + "%";
+        document.getElementById("sbar2").style.width =
+          Math.round(
+            (Math.max(0, s1) / (Math.max(0, s0) + Math.max(0, s1) || 1)) * 100,
+          ) + "%";
+        document.getElementById("final-ct-p1").textContent = fmt(clocks[myIdx]);
+        document.getElementById("final-ct-p2").textContent = fmt(
+          clocks[1 - myIdx],
+        );
+        document.getElementById("fmoves").textContent = myMoves;
+        document.getElementById("facc").textContent =
+          myMoves > 0
+            ? Math.round(((myMoves - myWrong) / myMoves) * 100) + "%"
+            : "0%";
+        document.getElementById("fpenalty").textContent = myWrong;
+        const eloChange = calcElo(myElo, oppElo, won, draw);
+        const eloSign = eloChange >= 0 ? "+" : "";
+        document.getElementById("ep1").textContent = eloSign + eloChange;
+        document.getElementById("ep2").textContent =
+          (eloChange >= 0 ? "-" : "+") + Math.abs(eloChange);
+        document.getElementById("ep1").className =
+          "elo-v " + (won ? "win" : draw ? "draw" : "loss");
+        document.getElementById("ep2").className =
+          "elo-v " + (won ? "loss" : draw ? "draw" : "win");
+        if (won) myElo += eloChange;
+        else if (!draw) myElo += eloChange;
+        // Player card
+        const initials = myNickname.charAt(0).toUpperCase();
+        document.getElementById("pc-av").textContent = initials;
+        document.getElementById("pc-name").textContent = myNickname;
+        document.getElementById("pc-rank").textContent =
+          (won ? "1st" : "2nd") + " of 2 · " + diff;
+        const pcScore = document.getElementById("pc-score");
+        pcScore.textContent = s0;
+        pcScore.className = "pcard-stat-val" + (s0 < 0 ? " neg" : "");
+        document.getElementById("pc-firsts").textContent = myFirsts;
+        document.getElementById("pc-mistakes").textContent = myWrong;
+        document.getElementById("pc-time").textContent = fmt(clocks[myIdx]);
+        rematchMode = gameMode;
+        document
+          .getElementById("rm-rt")
+          .classList.toggle("on", gameMode === "realtime");
+        document
+          .getElementById("rm-tb")
+          .classList.toggle("on", gameMode === "turnbased");
+        showPage("post");
+      }
+
+      // ── Toast ──────────────────────────────────────────────────────
+      // ── ELO Calculation ──────────────────────────────────────────
+      let myElo = 1200,
+        oppElo = 1200;
+      function calcElo(myRating, oppRating, won, draw) {
+        const K = 32;
+        const expected = 1 / (1 + Math.pow(10, (oppRating - myRating) / 400));
+        const score = won ? 1 : draw ? 0.5 : 0;
+        const change = Math.round(K * (score - expected));
+        return change;
+      }
+
+      // ── Quick Chat ────────────────────────────────────────────────
+      let chatOpen = false;
+      function toggleChat() {
+        chatOpen = !chatOpen;
+        document
+          .getElementById("chat-panel")
+          .classList.toggle("show", chatOpen);
+      }
+      function sendChat(msg) {
+        if (!roomCode) {
+          showToast("Join a game first");
+          return;
+        }
+        window._lastSentChat = msg;
+        send("chat:" + roomCode + ":" + msg);
+        // Show on sender's screen immediately
+        showChatBubble(msg, true, myNickname);
+        chatOpen = false;
+        document.getElementById("chat-panel").classList.remove("show");
+      }
+      function showChatBubble(msg, isMine, senderName) {
+        const popup = document.getElementById("chat-popup");
+        const msgEl = document.getElementById("chat-popup-msg");
+        const sender = document.getElementById("chat-popup-sender");
+        const av = document.getElementById("chat-popup-av");
+        if (!popup) return;
+        chatOpen = false;
+        const panel = document.getElementById("chat-panel");
+        if (panel) panel.classList.remove("show");
+        if (msgEl) msgEl.textContent = msg;
+        const name =
+          senderName ||
+          (isMine ? myNickname : window.oppNickname || "Opponent");
+        if (sender) sender.textContent = name;
+        if (av) {
+          av.style.background = isMine ? "#ff6b9d" : "#c084fc";
+          av.textContent = name.charAt(0).toUpperCase();
+        }
+        popup.classList.add("show");
+        clearTimeout(window._chatT);
+        window._chatT = setTimeout(() => popup.classList.remove("show"), 4000);
+      }
+      function closeChatPopup() {
+        const p = document.getElementById("chat-popup");
+        if (p) p.classList.remove("show");
+      }
+
+      let tT = null;
+      function showToast(m, type = "") {
+        const t = document.getElementById("toast");
+        t.textContent = m;
+        t.className = "toast" + (type ? " " + type : "");
+        clearTimeout(tT);
+        tT = setTimeout(() => t.classList.add("hide"), 2400);
+      }
+
+      buildNumpad();
+      renderBoard();
+    </script>
+  </body>
+</html>

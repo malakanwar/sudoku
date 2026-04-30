@@ -1,0 +1,21 @@
+.DS_Store
+.vscode/
+*.bak
+*.bak[0-9]
+server
+*.o
+*.dSYM/
+
+# Old versions and scratch
+version*.html
+game*.html
+client*.html
+realtime*.html
+turnbased.html
+
+# One-off scripts
+fix_*.py
+patch_*.py
+save_*.py
+playground-*.mongodb.js
+use*.js
